@@ -29,32 +29,7 @@ PARALLEL_UPDATES = 0
 
 
 def _get_batteries(device: RingGeneric) -> list[dict] | None:
-    """Return list of battery dicts for the device.
-
-    For RingDoorBell (and subclasses): checks _health_attrs first (populated
-    after the first health refresh), then falls back to _attrs (flat fields
-    from device data, available at setup time).
-    Replace _health_attrs access with device.batteries once
-    python-ring-doorbell#524 ships and the HA requirement is bumped.
-    """
-    if device.family == "chimes":
-        return None
-    if isinstance(device, RingDoorBell):
-        batteries: list[dict] | None = device._health_attrs.get("batteries")  # noqa: SLF001
-        if batteries:
-            return batteries
-        bl1 = device._attrs.get("battery_life")  # noqa: SLF001
-        if bl1 is None:
-            return None
-        result: list[dict] = [{"battery_number": 1, "battery_percentage": int(bl1)}]
-        if bl2 := device._attrs.get("battery_life_2"):  # noqa: SLF001
-            result.append({"battery_number": 2, "battery_percentage": int(bl2)})
-        return result
-    # Other battery-capable devices (e.g. RingOther/intercom)
-    battery = device.battery_life
-    if battery is None:
-        return None
-    return [{"battery_number": 1, "battery_percentage": int(battery)}]
+    return device.batteries if isinstance(device, RingDoorBell) else None
 
 
 def _battery_slot_description(slot: int) -> RingSensorEntityDescription[RingGeneric]:
